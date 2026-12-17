@@ -1,0 +1,1576 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SSLC Routine</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{
+  --bg:#EAF0F7;--surf:#fff;--ink:#14213D;--mut:#5A6A85;--line:#D3DDEB;--acc:#0B8F7F;--on:#fff;--now:#E39B00;color-scheme:light;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#101826;--surf:#172236;--ink:#E6ECF5;--mut:#93A1B8;--line:#263550;--acc:#35C9B5;--on:#0B1B2B;--now:#F5B731;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#101826;--surf:#172236;--ink:#E6ECF5;--mut:#93A1B8;--line:#263550;--acc:#35C9B5;--on:#0B1B2B;--now:#F5B731;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;transition:background-color .2s,color .2s}
+main{max-width:640px;margin:0 auto;padding:16px 16px 56px}
+h1,h2,.num{font-family:Outfit,system-ui,sans-serif;margin:0}
+h2{font-size:20px;margin:32px 0 12px}
+
+/* Top Bar & Theme Switcher */
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:8px}
+.badge-pill{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--surf);border:1px solid var(--line);color:var(--mut)}
+
+/* Page Navigation Tabs */
+.page-nav{display:flex;gap:6px;background:var(--surf);padding:5px;border-radius:14px;border:1px solid var(--line);margin-bottom:18px;flex-wrap:wrap}
+.page-nav button{flex:1;min-width:90px;border:0;border-radius:10px;padding:10px 8px;background:none;color:var(--mut);font:700 14px "Atkinson Hyperlegible",sans-serif;cursor:pointer;transition:background-color .2s,color .2s}
+.page-nav button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.page-view[hidden]{display:none}
+.theme-toggle{position:relative;width:62px;height:32px;border-radius:999px;border:1px solid var(--line);background:var(--surf);cursor:pointer;padding:3px;display:flex;align-items:center;justify-content:space-between;transition:background-color .35s,border-color .35s}
+.theme-toggle:hover{border-color:var(--acc)}
+.theme-toggle .thumb{position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:var(--now);display:grid;place-items:center;transition:transform .4s cubic-bezier(.34,1.56,.64,1),background-color .35s;box-shadow:0 2px 6px rgba(0,0,0,.2);overflow:hidden}
+.theme-toggle .sun-ico,.theme-toggle .moon-ico{position:absolute;width:16px;height:16px;transition:transform .45s cubic-bezier(.34,1.56,.64,1),opacity .3s ease}
+.theme-toggle .sun-ico{color:#14213D;opacity:1;transform:rotate(0deg) scale(1)}
+.theme-toggle .moon-ico{color:#101826;opacity:0;transform:rotate(-90deg) scale(.4)}
+:root[data-theme="dark"] .theme-toggle .thumb{transform:translateX(30px);background:#8AB4F8}
+:root[data-theme="dark"] .theme-toggle .sun-ico{opacity:0;transform:rotate(90deg) scale(.4)}
+:root[data-theme="dark"] .theme-toggle .moon-ico{opacity:1;transform:rotate(0deg) scale(1)}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .theme-toggle .thumb{transform:translateX(30px);background:#8AB4F8}
+  :root:not([data-theme="light"]) .theme-toggle .sun-ico{opacity:0;transform:rotate(90deg) scale(.4)}
+  :root:not([data-theme="light"]) .theme-toggle .moon-ico{opacity:1;transform:rotate(0deg) scale(1)}
+}
+
+/* Hero Section */
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+.hero .num{font-size:80px;line-height:.9;font-weight:700;letter-spacing:-2px}
+.hero p{margin:6px 0 0;color:var(--mut)}
+.stats{display:flex;gap:18px;text-align:right}
+.stats b{display:block;font:700 28px Outfit,sans-serif}
+.stats span{color:var(--mut);font-size:14px}
+
+/* Day-Type Selector */
+.day-picker{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.day-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:12px 8px;border-radius:14px;border:1px solid var(--line);background:var(--surf);color:var(--ink);font:700 14px "Atkinson Hyperlegible",sans-serif;cursor:pointer;transition:transform .12s,border-color .2s,background-color .2s,color .2s}
+.day-btn:active{transform:scale(.97)}
+.day-btn span{font-size:11px;font-weight:400;color:var(--mut)}
+.day-btn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink);box-shadow:0 6px 16px -6px rgba(20,33,61,.35)}
+.day-btn[aria-pressed="true"] span{color:var(--bg);opacity:.8}
+
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--now);outline-offset:2px}
+
+/* Current Block Card */
+.now{background:var(--acc);color:var(--on);border-radius:22px;padding:20px 20px 18px;box-shadow:0 6px 20px -6px rgba(11,143,127,.25)}
+.now small{font-size:15px;opacity:.88;font-weight:700}
+.now h2{font-size:25px;line-height:1.22;margin:4px 0 8px}
+.bar{height:6px;border-radius:3px;background:rgba(127,127,127,.3);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--now);border-radius:3px;transition:width .4s ease}
+
+/* Progress & Rewards */
+.prog{margin:16px 0 4px;display:flex;justify-content:space-between;color:var(--mut);font-size:15px}
+.prog+.bar{background:var(--line)}.prog+.bar i{background:var(--acc)}
+.rw{margin:12px 0 0;padding:12px 14px;border:1px dashed var(--line);border-radius:14px;color:var(--mut);font-size:15px}
+.rw.won{border:2px solid var(--now);background:var(--surf);color:var(--ink);display:grid;gap:2px;animation:pop .5s ease-out}
+.rw.won b{font:700 19px Outfit,sans-serif}
+.rw.won span{font-size:16px}
+@keyframes pop{0%{transform:scale(.95);opacity:.5}60%{transform:scale(1.02)}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.rw.won,.pm{animation:none}}
+
+/* Task List */
+ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.row{display:grid;grid-template-columns:76px 1fr 30px;gap:10px;align-items:center;width:100%;text-align:left;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink);font:inherit;cursor:pointer;transition:transform .1s,border-color .15s}
+.row:active{transform:scale(.99)}
+.row .t{font:700 14px Outfit,sans-serif;color:var(--mut)}
+.row .ck{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:15px;color:var(--on);transition:background-color .15s,border-color .15s}
+.row[aria-checked="true"] .ck{background:var(--acc);border-color:var(--acc)}
+.row[aria-checked="true"] .x{text-decoration:line-through;color:var(--mut)}
+.row.cur{border-left:6px solid var(--now)}
+.task-item{display:flex;gap:6px;align-items:center}
+.task-item .row{flex:1}
+.task-act{border:1px solid var(--line);background:var(--surf);color:var(--mut);border-radius:10px;padding:10px;font:700 13px "Atkinson Hyperlegible",sans-serif;cursor:pointer;flex:0 0 auto}
+.task-act:hover{border-color:var(--acc);color:var(--ink)}
+.task-act.del:hover{color:#C9443F;border-color:#C9443F}
+.task-tools{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.task-tools .tg{margin-top:0}
+.task-editor{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;display:grid;gap:8px}
+.task-editor[hidden]{display:none}
+.task-editor-row{display:flex;gap:8px;flex-wrap:wrap}
+.task-editor-row input[type="time"]{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px;font:700 14px Outfit,sans-serif}
+.task-editor-row input[type="text"]{flex:1;min-width:160px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px;font:inherit}
+.task-editor-row button{border:0;border-radius:10px;background:var(--ink);color:var(--bg);font:700 14px "Atkinson Hyperlegible",sans-serif;padding:10px 14px;cursor:pointer}
+
+/* Subject Chips */
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.chip{flex:0 0 auto;background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;min-width:124px}
+.chip b{display:block;font-family:Outfit,sans-serif;margin-bottom:2px}
+.chip.today{border:2px solid var(--now)}
+
+/* Forms & Lists */
+.add{display:flex;gap:8px}
+.add input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:12px;padding:12px;font:inherit}
+.add button,.del{border:0;border-radius:12px;background:var(--ink);color:var(--bg);font:700 15px "Atkinson Hyperlegible",sans-serif;padding:0 16px;cursor:pointer}
+.mist{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.mist .del{background:none;color:var(--mut);padding:6px 8px;font-size:14px}
+.mist .del:hover{color:#C9443F}
+.mist span span{display:block;color:var(--mut);font-size:13px}
+.note{color:var(--mut);font-size:14px;margin-top:28px}
+.tg{margin-top:14px;border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:999px;padding:8px 14px;font:700 14px "Atkinson Hyperlegible",sans-serif;cursor:pointer}
+
+/* Modal */
+.pop{position:fixed;inset:0;background:rgba(10,20,35,.65);display:grid;place-items:center;padding:20px;z-index:20;backdrop-filter:blur(2px)}
+.pop[hidden]{display:none}
+.pm{background:var(--surf);color:var(--ink);border:3px solid var(--now);border-radius:22px;padding:24px;max-width:360px;width:100%;text-align:center;animation:pop .35s ease-out}
+.pm h2{margin:0 0 8px}.pm p{margin:0 0 18px}
+.pm button{border:0;border-radius:12px;background:var(--acc);color:var(--on);font:700 16px "Atkinson Hyperlegible",sans-serif;padding:12px 28px;cursor:pointer}
+
+/* Hours & Charts */
+.hrs{display:flex;align-items:center;gap:14px;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.hrs>div{flex:1;text-align:center}.hrs b{display:block;font:700 30px Outfit,sans-serif}.hrs span{color:var(--mut);font-size:14px}
+.hrs button{width:44px;height:44px;border:0;border-radius:50%;background:var(--ink);color:var(--bg);font:700 24px Outfit,sans-serif;cursor:pointer}
+.hbars{display:flex;gap:6px;margin-top:12px}
+.hb{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--mut)}
+.hb em{font-style:normal}
+.hb .col{display:flex;align-items:flex-end;width:100%;height:70px;background:var(--line);border-radius:6px;overflow:hidden}
+.hb .col i{display:block;width:100%;background:var(--acc);transition:height .3s ease}
+
+/* Calendar */
+h3{font:700 16px Outfit,sans-serif;margin:16px 0 8px}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:6px}.cg i{display:block}
+.c{aspect-ratio:1;display:grid;place-items:center;border-radius:8px;font-size:13px;border:1px solid var(--line);background:var(--surf);color:var(--mut)}
+.c.d1{background:color-mix(in srgb,var(--acc) 25%,var(--surf));color:var(--ink)}
+.c.d2{background:color-mix(in srgb,var(--acc) 55%,var(--surf));color:var(--ink)}
+.c.d3{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.c.f{opacity:.4}.c.td{outline:3px solid var(--now);outline-offset:1px;font-weight:700}
+button.c{font:inherit;cursor:pointer;padding:0;transition:transform .1s,border-color .15s}
+button.c:hover{border-color:var(--acc)}
+button.c:active{transform:scale(.94)}
+.day-detail{text-align:left;display:grid;gap:8px;margin:10px 0 18px;font-size:15px}
+.day-detail div{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.day-detail span{color:var(--mut)}
+.day-detail b{text-align:right}
+
+/* Chapters */
+select{width:100%;border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:12px;padding:12px;font:inherit;cursor:pointer}
+.row.ch{display:flex;justify-content:space-between;gap:10px;border:0;background:none;padding:4px 0;border-radius:8px;flex:1}
+.st{font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.st.s1{background:color-mix(in srgb,var(--acc) 30%,var(--surf));color:var(--ink)}
+.st.s2{background:var(--acc);color:var(--on);border-color:var(--acc)}
+
+/* Weekly Wins & Quote */
+#wbars .col{position:relative}#wbars .col i.l{opacity:.45}#wbars .mk{position:absolute;left:0;right:0;bottom:70%;height:0;border-top:2px dashed var(--now)}
+.qt{margin-top:16px;padding:12px 14px;border-left:5px solid var(--acc);background:var(--surf);border-radius:0 14px 14px 0;font-size:16px}
+.qt small{display:block;color:var(--mut);margin-top:4px;font-size:14px}
+
+/* Nasim Cartoon Companion & Celebration */
+.nasim-card{margin-top:14px;display:flex;align-items:center;gap:14px;background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:12px 14px;transition:border-color .3s,box-shadow .3s}
+.nasim-card.party{border:2px solid var(--now);box-shadow:0 8px 24px -8px rgba(227,155,0,.35);background:color-mix(in srgb,var(--now) 8%,var(--surf))}
+.nasim-stage{position:relative;width:78px;height:82px;flex:0 0 auto;display:grid;place-items:center}
+.nasim-svg{width:76px;height:78px;overflow:visible}
+.nasim-body{transform-origin:39px 66px}
+.nasim-arm-l,.nasim-arm-r{transform-origin:39px 44px;transition:transform .35s ease}
+.nasim-sparkles{opacity:0;transition:opacity .35s ease}
+.nasim-card.party .nasim-body{animation:nasimBounce .7s ease-in-out infinite}
+.nasim-card.party .nasim-arm-l{animation:nasimWaveL .55s ease-in-out infinite alternate}
+.nasim-card.party .nasim-arm-r{animation:nasimWaveR .55s ease-in-out infinite alternate}
+.nasim-card.party .nasim-sparkles{opacity:1;animation:sparklePulse 1s ease-in-out infinite}
+@keyframes nasimBounce{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-7px) scaleY(1.04)}}
+@keyframes nasimWaveL{0%{transform:rotate(12deg)}100%{transform:rotate(-58deg)}}
+@keyframes nasimWaveR{0%{transform:rotate(-12deg)}100%{transform:rotate(58deg)}}
+@keyframes sparklePulse{0%,100%{transform:scale(.95)}50%{transform:scale(1.12)}}
+@media (prefers-reduced-motion:reduce){
+  .nasim-card.party .nasim-body,.nasim-card.party .nasim-arm-l,.nasim-card.party .nasim-arm-r,.nasim-card.party .nasim-sparkles{animation:none}
+}
+.nasim-meta{flex:1;min-width:0}
+.nasim-meta b{display:block;font:700 16px Outfit,sans-serif}
+.nasim-meta span{display:block;font-size:14px;color:var(--mut);margin-top:2px}
+.nasim-tag{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--acc) 15%,var(--surf));color:var(--acc)}
+.nasim-card.party .nasim-tag{background:color-mix(in srgb,var(--now) 25%,var(--surf));color:var(--ink)}
+
+/* Moods & Badges & Habits */
+.moods{display:flex;gap:6px}
+.moods button{flex:1;font-size:26px;line-height:1;padding:10px 0;border-radius:14px;border:2px solid var(--line);background:var(--surf);cursor:pointer;transition:transform .1s}
+.moods button:active{transform:scale(.95)}
+.moods button[aria-pressed="true"]{border-color:var(--now);background:color-mix(in srgb,var(--now) 20%,var(--surf))}
+.bg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.bd{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:12px;opacity:.55;transition:opacity .2s}
+.bd.on{opacity:1;border:2px solid var(--now)}
+.bd b{display:block;font:700 16px Outfit,sans-serif}.bd span{font-size:13px;color:var(--mut)}
+.hab{flex-wrap:wrap}.hab .ch{flex:1}
+.dots{display:flex;gap:4px;width:100%}
+.dots span{flex:1;text-align:center;font-size:12px;color:var(--mut);padding:4px 0;border-radius:6px;border:1px solid var(--line)}
+.dots span.y{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.slp-box{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:14px}
+.slp-in{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.slp-in label{flex:1;min-width:110px;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);font-weight:700}
+.slp-in input{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px;font:700 15px Outfit,sans-serif}
+.slp-in button{border:0;border-radius:10px;background:var(--ink);color:var(--bg);font:700 15px "Atkinson Hyperlegible",sans-serif;padding:11px 16px;cursor:pointer}
+.slp-res{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-size:15px}
+.slp-res b{font-family:Outfit,sans-serif;font-size:18px}
+.note-card{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+.note-card textarea{width:100%;min-height:110px;resize:vertical;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:12px;font:inherit}
+.note-row{display:flex;gap:8px;flex-wrap:wrap}
+.note-row select,.note-row input{flex:1;min-width:130px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 12px;font:inherit}
+.note-item{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:8px}
+.note-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.note-head b{font:700 17px Outfit,sans-serif}
+.note-body{white-space:pre-wrap;font-size:15px;line-height:1.5;margin:0}
+.note-photo-btn{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--surf));color:var(--ink);border-radius:12px;padding:10px 14px;font:700 14px "Atkinson Hyperlegible",sans-serif;cursor:pointer;transition:background-color .2s,transform .1s}
+.note-photo-btn:hover{background:color-mix(in srgb,var(--acc) 18%,var(--surf))}
+.note-photo-btn:active{transform:scale(.98)}
+.note-photo-btn .plus{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--acc);color:var(--on);font:700 16px/1 Outfit,sans-serif}
+.note-prev{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
+.note-prev img,.note-img{display:block;width:100%;max-height:280px;object-fit:contain;background:var(--bg);cursor:pointer}
+.note-prev-bar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font-size:13px;color:var(--mut);border-top:1px solid var(--line)}
+.note-foot{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut)}
+.vr{display:flex;justify-content:space-between;gap:10px;background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:15px}
+.vr b{font-family:Outfit,sans-serif}.vr small{display:block;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <span class="badge-pill" id="todayDate"></span>
+    <button class="theme-toggle" id="themeBtn" aria-label="Toggle sun and moon theme" title="Switch Light / Dark theme">
+      <span class="thumb">
+        <svg class="sun-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg class="moon-ico" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </span>
+    </button>
+  </div>
+
+  <nav class="page-nav" role="tablist" aria-label="App pages">
+    <button id="tab-1" role="tab" aria-selected="true" aria-controls="page-1" type="button">Today &amp; Habits</button>
+    <button id="tab-2" role="tab" aria-selected="false" aria-controls="page-2" type="button">Study &amp; Progress</button>
+    <button id="tab-3" role="tab" aria-selected="false" aria-controls="page-3" type="button">Notes</button>
+    <button id="tab-4" role="tab" aria-selected="false" aria-controls="page-4" type="button">Habits</button>
+  </nav>
+
+  <section class="hero">
+    <div><h1 class="num" id="days">0</h1><p id="dlabel">days to your first SSLC paper</p></div>
+    <div class="stats"><div><b id="streak">0</b><span>day streak</span></div><div><b id="doneN">0/0</b><span>done today</span></div></div>
+  </section>
+  
+  <div class="qt" id="qt"></div>
+
+  <div class="nasim-card" id="nasimCard" aria-live="polite">
+    <div class="nasim-stage">
+      <svg class="nasim-svg" viewBox="0 0 78 78" role="img" aria-label="Nasim cartoon character">
+        <g class="nasim-sparkles">
+          <circle cx="11" cy="16" r="3" fill="#E39B00"/>
+          <polygon points="67,10 69,15 74,17 69,19 67,24 65,19 60,17 65,15" fill="#35C9B5"/>
+          <circle cx="69" cy="36" r="2.5" fill="#FF6B8B"/>
+          <polygon points="12,38 13.5,42 17.5,43.5 13.5,45 12,49 10.5,45 6.5,43.5 10.5,42" fill="#F5B731"/>
+        </g>
+        <g class="nasim-body">
+          <ellipse cx="39" cy="73" rx="16" ry="3.5" fill="rgba(20,33,61,.14)"/>
+          <!-- Arms -->
+          <path class="nasim-arm-l" d="M25 46 Q14 42 12 31" stroke="#F4B886" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+          <path class="nasim-arm-r" d="M53 46 Q64 42 66 31" stroke="#F4B886" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+          <!-- Torso / Hoodie -->
+          <rect x="24" y="42" width="30" height="24" rx="12" fill="#0B8F7F"/>
+          <path d="M34 42 L39 51 L44 42" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>
+          <!-- Head -->
+          <circle cx="39" cy="28" r="15.5" fill="#F4B886"/>
+          <!-- Hair -->
+          <path d="M23.5 26 Q24 11 39.5 11 Q54 11 54.5 26 Q48 18 39 19 Q30 18 23.5 26 Z" fill="#1D273B"/>
+          <!-- Eyes -->
+          <g id="nasimEyes">
+            <circle cx="33.5" cy="29" r="2.3" fill="#14213D"/>
+            <circle cx="44.5" cy="29" r="2.3" fill="#14213D"/>
+          </g>
+          <!-- Cheeks -->
+          <circle cx="29.5" cy="33.5" r="2.6" fill="#FF8FA3" opacity=".55"/>
+          <circle cx="48.5" cy="33.5" r="2.6" fill="#FF8FA3" opacity=".55"/>
+          <!-- Mouth -->
+          <path id="nasimMouth" d="M35 35 Q39 39 43 35" stroke="#14213D" stroke-width="2.3" stroke-linecap="round" fill="none"/>
+          <!-- Party Hat (shown when celebrating) -->
+          <g id="nasimHat" style="display:none">
+            <polygon points="39,1 28,17 50,17" fill="#E39B00"/>
+            <circle cx="39" cy="1.5" r="3.2" fill="#FF5D8F"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div class="nasim-meta">
+      <b id="nasimTitle">Nasim is cheering for you!</b>
+      <span id="nasimMsg">Finish today’s tasks and Nasim will throw a celebration.</span>
+      <span class="nasim-tag" id="nasimStatus">Ready to study</span>
+    </div>
+  </div>
+
+  <div id="page-1" class="page-view" role="tabpanel" aria-labelledby="tab-1">
+    <div class="day-picker" id="dayPicker" role="group" aria-label="Choose day type"></div>
+    <section class="now" id="now" aria-live="polite" style="margin-top:14px"></section>
+    <div class="prog"><span id="plabel"></span><span id="ppct"></span></div>
+    <div class="bar"><i id="pbar" style="width:0"></i></div>
+    <div class="rw" id="rw"></div>
+    <div class="rw" id="wk"></div>
+    <div class="task-tools">
+      <button class="tg" id="tg" type="button"></button>
+      <button class="tg" id="taskEditBtn" type="button">Edit tasks</button>
+    </div>
+    <div class="task-editor" id="taskEditor" hidden>
+      <div class="task-editor-row">
+        <input type="time" id="te-time" value="18:00" aria-label="Task time">
+        <input type="text" id="te-text" placeholder="Add a task (use {H} or {L} for rotating subjects)" aria-label="New task text">
+        <button id="te-add" type="button">Add</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--mut)">
+        <span>Tap <b>Edit</b> or <b>Delete</b> next to any task below.</span>
+        <button class="task-act" id="te-reset" type="button" style="padding:6px 10px">Reset default tasks</button>
+      </div>
+    </div>
+    <ul id="list"></ul>
+    <p class="note" style="margin:8px 0 0">Tap a day type above to open its schedule (Weekends select automatically on Sat &amp; Sun). Tap any task to mark it ✓ done.</p>
+
+    <h2>This week’s subjects</h2>
+    <div class="chips" id="chips"></div>
+
+    <h2>Daily habits</h2>
+    <ul id="hab-l" style="margin-top:0"></ul>
+    <div class="add" style="margin-top:8px"><input id="hab-i" maxlength="40" placeholder="Add another habit, like Exercise" aria-label="New habit"><button id="hab-b">Add</button></div>
+    <p class="note" style="margin:8px 0 0">Tap a habit to mark it done today. The boxes show the last 7 days.</p>
+
+    <h2>Sleep tracker</h2>
+    <div class="slp-box">
+      <div class="slp-in">
+        <label>Bedtime<input type="time" id="slp-b" value="22:00"></label>
+        <label>Wake-up<input type="time" id="slp-w" value="05:30"></label>
+        <button id="slp-s" type="button">Log</button>
+      </div>
+      <div class="slp-res" id="slp-res"></div>
+    </div>
+    <div class="hbars" id="slp-bars"></div>
+    <p class="note" id="slp-n" style="margin:8px 0 0"></p>
+
+    <h2>How do you feel today?</h2>
+    <div class="moods" id="moodb"></div>
+    <div class="hbars" id="moodh"></div>
+    <p class="note" id="moodn" style="margin:8px 0 0"></p>
+  </div>
+
+  <div id="page-2" class="page-view" role="tabpanel" aria-labelledby="tab-2" hidden>
+    <h2>Study hours</h2>
+    <div class="hrs"><button id="hm" aria-label="Less time">−</button><div><b id="hv">0 h</b><span id="ht"></span></div><button id="hp" aria-label="More time">+</button></div>
+    <div class="hbars" id="hbars"></div>
+
+    <h2>Chapters</h2>
+    <select id="cs" aria-label="Subject"></select>
+    <p class="note" id="cp" style="margin:10px 0 0"></p><p class="note" id="call" style="margin:2px 0 8px"></p>
+    <ul id="cl"></ul>
+    <div class="add" style="margin-top:8px"><input id="ci" placeholder="Add a chapter from your textbook" aria-label="New chapter"><button id="cb">Add</button></div>
+    <p class="note" style="margin:8px 0 0">Tap a chapter to cycle from Not started → Studied → Revised.</p>
+
+    <h2>Mistakes notebook</h2>
+    <div class="add"><input id="mi" placeholder="Write a mistake and its correction" aria-label="New mistake"><button id="mb">Add</button></div>
+    <ul id="ml"></ul>
+
+    <h2>Weekly wins</h2>
+    <div class="rw" id="wsum"></div>
+    <div class="hbars" id="wbars"></div>
+    <p class="note" style="margin:8px 0 0">Each bar shows how much of the day’s tasks you finished, Monday to Sunday. A day is a win at 70% or more, shown by the dashed line.</p>
+
+    <h2>Badges</h2>
+    <p class="note" id="bgc" style="margin:0 0 8px"></p>
+    <div class="bg" id="bgl"></div>
+
+    <h2>Progress calendar</h2>
+    <p class="note" style="margin:0 0 8px">Dark green means all tasks done, medium means 70% or more, light means some tasks. Today has an amber outline.</p>
+    <div id="cal"></div>
+
+    <h2>Your reward</h2>
+    <div class="add"><input id="ri" maxlength="80" placeholder="Daily reward, after all tasks" aria-label="Your reward"><button id="rb">Save</button></div>
+    <div class="add" style="margin-top:8px"><input id="wi" maxlength="80" placeholder="Weekly reward, after 7 days in a row" aria-label="Weekly reward"><button id="wb">Save</button></div>
+  </div>
+
+  <div id="page-3" class="page-view" role="tabpanel" aria-labelledby="tab-3" hidden>
+    <h2>Quick Notes &amp; Formulas</h2>
+    <div class="note-card">
+      <div class="note-row">
+        <select id="nt-sub" aria-label="Note subject"></select>
+        <input id="nt-title" maxlength="60" placeholder="Title (e.g., Ohm's Law, Essay points)" aria-label="Note title">
+      </div>
+      <textarea id="nt-body" placeholder="Write your study note, formula, or important points here..." aria-label="Note content"></textarea>
+      <input type="file" id="nt-file" accept="image/*" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="note-photo-btn" id="nt-photo-btn" type="button" aria-label="Add document photo from phone">
+          <span class="plus" aria-hidden="true">+</span>
+          <span>Add Document Photo</span>
+        </button>
+        <span id="nt-photo-status" style="font-size:13px;color:var(--mut)"></span>
+      </div>
+      <div class="note-prev" id="nt-prev" hidden>
+        <img id="nt-prev-img" alt="Selected document photo preview">
+        <div class="note-prev-bar">
+          <span id="nt-prev-name"></span>
+          <button class="del" id="nt-prev-clr" type="button" style="padding:4px 8px">Remove photo</button>
+        </div>
+      </div>
+      <button id="nt-save" type="button" style="border:0;border-radius:12px;background:var(--ink);color:var(--bg);font:700 15px 'Atkinson Hyperlegible',sans-serif;padding:12px;cursor:pointer">Save Note</button>
+    </div>
+
+    <div class="note-row" style="margin-top:18px">
+      <select id="nt-filter" aria-label="Filter notes by subject"></select>
+      <input id="nt-search" placeholder="Search notes..." aria-label="Search notes">
+    </div>
+    <ul id="nt-list"></ul>
+  </div>
+
+  <div id="page-4" class="page-view" role="tabpanel" aria-labelledby="tab-4" hidden>
+    <h2>Daily Habits</h2>
+    <div class="rw" id="hab-sum"></div>
+    <ul id="hab-l-page"></ul>
+    <div class="add" style="margin-top:10px"><input id="hab-i-page" maxlength="40" placeholder="Add another habit, like Exercise" aria-label="New habit on habits page"><button id="hab-b-page" type="button">Add</button></div>
+    <p class="note" style="margin:8px 0 0">Tap a habit to mark it done today. The boxes show the last 7 days.</p>
+  </div>
+
+  <section id="vs" hidden><h2>Visitors</h2><p class="note" style="margin:0 0 4px">People signed in who opened this page. Only you can see this.</p><div id="vis"></div></section>
+  <p class="note">Your ticks, notes and rewards are saved locally on this device.</p>
+</main>
+
+<div class="pop" id="pop" hidden><div class="pm" id="pm" role="dialog" aria-modal="true" aria-live="assertive"></div></div>
+
+<script>
+const MODES = [
+  ["s430", "School (4:30)"],
+  ["s530", "School (5:30)"],
+  ["wknd", "Weekend"]
+];
+
+const SC = {
+  s430: [
+    [330, "Maths practice, 1 hour while your mind is fresh"],
+    [390, "Get ready and eat breakfast. Glance at formulas for 10 minutes"],
+    [540, "School. Use free periods to revise notes"],
+    [1020, "Home. Snack and rest, no phone"],
+    [1050, "{H}: two 45-minute blocks with a 10-minute break"],
+    [1155, "Play, walk or help at home"],
+    [1185, "{L} for 1 hour"],
+    [1245, "Dinner and a break"],
+    [1275, "Revise today’s work and update the mistakes notebook"],
+    [1320, "Sleep: 7 to 8 hours"]
+  ],
+  s530: [
+    [330, "{H} for 1 hour while your mind is fresh"],
+    [540, "School. Revise notes in free periods"],
+    [1080, "Home. Snack and rest for 30 minutes"],
+    [1110, "{L} for 1 hour"],
+    [1185, "Dinner and a break"],
+    [1230, "Light study for 45 minutes, then revise and update the mistakes notebook"],
+    [1320, "Sleep: 7 to 8 hours. Don’t cut sleep to catch up"]
+  ],
+  wknd: [
+    [360, "{H}: study block, 2 hours"],
+    [480, "Breakfast and free time"],
+    [570, "Two study blocks with a 15-minute break, 3 hours"],
+    [750, "Lunch, rest and help at home"],
+    [900, "Practice: a previous year paper (Sat) or a timed model paper (Sun)"],
+    [1020, "Rest, play and family time"],
+    [1170, "Weekly revision and mistakes notebook, 30 minutes"],
+    [1320, "Sleep: 7 to 8 hours"]
+  ]
+};
+
+const ROT = [
+  ["Weekly revision", "a model paper"],
+  ["Maths", "Social Science"],
+  ["Physics", "a language (Malayalam or Hindi)"],
+  ["Chemistry", "Biology"],
+  ["Maths", "English"],
+  ["Physics", "Social Science"],
+  ["Chemistry", "Biology and Maths"]
+];
+
+const SUBJ = [
+  "Maths",
+  "Physics",
+  "Chemistry",
+  "Biology",
+  "Social Science",
+  "Social Science 2",
+  "English",
+  "Malayalam",
+  "Hindi"
+];
+
+const SEED = {
+  "Maths": [
+    "Arithmetic Sequences",
+    "Circles",
+    "Mathematics of Chance",
+    "Second Degree Equations",
+    "Trigonometry",
+    "Coordinates",
+    "Tangents",
+    "Solids",
+    "Statistics",
+    "Polynomials"
+  ],
+  "Physics": [
+    "Effects of Electric Current",
+    "Magnetic Effect of Electric Current",
+    "Electromagnetic Induction",
+    "Refraction of Light",
+    "Lenses",
+    "Vision and the World of Colours"
+  ],
+  "Chemistry": [
+    "Periodic Table and Electronic Configuration",
+    "Mole Concept",
+    "Rate of Chemical Reactions and Chemical Equilibrium",
+    "Reactivity Series and Electrochemistry",
+    "Metals",
+    "Nomenclature of Organic Compounds and Isomerism",
+    "Chemical Reactions of Organic Compounds"
+  ],
+  "Biology": [
+    "Windows of Knowledge",
+    "Cells to Form",
+    "Unravelling Genetic Mysteries",
+    "Genetics of the Future",
+    "Pathways to Immunity",
+    "Fighting an Invisible Foe",
+    "A Flicker of Hope"
+  ],
+  "Social Science": [
+    "World in the Twentieth Century",
+    "Britain: The Former Imperialist",
+    "Mass Struggle for Freedom",
+    "Gandhiji and the Freedom Struggle",
+    "Kerala: Towards Modernity",
+    "The State and Political Science",
+    "Public Administration",
+    "Civics and Democracy",
+    "Sociology: What? Why?"
+  ],
+  "Social Science 2": [
+    "Seasons and Time",
+    "In Search of the Source of Wind",
+    "Human Resource Development in India",
+    "Landscape Analysis through Maps",
+    "Public Expenditure and Public Revenue",
+    "Eyes in the Sky and Data Analysis",
+    "India: The Land of Diversities",
+    "Resource Wealth of India",
+    "Financial Institutions and Services"
+  ],
+  "English": [
+    "Adventures in a Banyan Tree",
+    "The Snake and the Mirror",
+    "Lines Written in Early Spring",
+    "Project Tiger",
+    "My Sister’s Shoes",
+    "Blowin’ in the Wind",
+    "The Best Investment I Ever Made",
+    "The Ballad of Father Gilligan",
+    "Vanka",
+    "Nothing Twice"
+  ],
+  "Malayalam": [
+    "അമ്മ",
+    "കടലിന്റെ മകൾ",
+    "പ്ലാവിലകൾ",
+    "ഒരു യാത്രാമൊഴി",
+    "യുദ്ധത്തിന്റെ പരിണാമം",
+    "പ്രതിഭയുടെ തിളക്കം",
+    "കത്തെഴുത്ത്",
+    "സ്വാതന്ത്ര്യത്തിന്റെ സമ്മാനം"
+  ],
+  "Hindi": [
+    "अपना स्थान बनाइए",
+    "गिल्लू",
+    "मीरा के पद",
+    "बड़े भाई साहब",
+    "कविता की परख",
+    "सच्ची मित्रता",
+    "समय की पहचान",
+    "प्रकृति का संदेश"
+  ]
+};
+
+let sub = SUBJ[0];
+
+const DN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const mem = {}, RW = "Play your favourite game for 30 minutes", WK = "Watch a movie with your family";
+
+const ld = (k, d) => {
+  try {
+    const v = localStorage.getItem(k);
+    if (v !== null) return JSON.parse(v);
+  } catch (e) {}
+  return k in mem ? mem[k] : d;
+};
+
+const sv = (k, v) => {
+  mem[k] = v;
+  try {
+    localStorage.setItem(k, JSON.stringify(v));
+  } catch (e) {}
+};
+
+const ds = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = m => {
+  const h = Math.floor(m / 60) % 24, mm = String(m % 60).padStart(2, "0");
+  return ((h + 11) % 12 + 1) + ":" + mm + " " + (h < 12 ? "AM" : "PM");
+};
+const $ = id => document.getElementById(id);
+
+const slpk = d => "sslc:slp:" + ds(d);
+const parseHM = t => {
+  const [h, m] = String(t || "0:0").split(":").map(Number);
+  return ((h || 0) * 60 + (m || 0) + 1440) % 1440;
+};
+const add8h = t => {
+  const m = (parseHM(t) + 480) % 1440;
+  return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+};
+const calcSleep = (b, w) => {
+  const bm = parseHM(b), wm = parseHM(w);
+  const diff = wm > bm ? wm - bm : (1440 - bm) + wm;
+  return Math.max(0, Math.min(16, +(diff / 60).toFixed(1)));
+};
+
+/* Theme Handling */
+function isDarkActive() {
+  const t = ld("sslc:theme", "auto");
+  if (t === "dark") return true;
+  if (t === "light") return false;
+  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+function applyTheme() {
+  const t = ld("sslc:theme", "auto");
+  if (t === "auto") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", t);
+  $("themeBtn").setAttribute("aria-pressed", String(isDarkActive()));
+}
+$("themeBtn").onclick = () => {
+  const next = isDarkActive() ? "light" : "dark";
+  sv("sslc:theme", next);
+  applyTheme();
+};
+applyTheme();
+
+/* Page Tab Navigation */
+function setPage(p) {
+  [1, 2, 3, 4].forEach(n => {
+    const active = p === n;
+    $("tab-" + n).setAttribute("aria-selected", String(active));
+    $("page-" + n).hidden = !active;
+  });
+  sv("sslc:page", p);
+}
+$("tab-1").onclick = () => setPage(1);
+$("tab-2").onclick = () => setPage(2);
+$("tab-3").onclick = () => setPage(3);
+$("tab-4").onclick = () => setPage(4);
+setPage(ld("sslc:page", 1));
+
+/* Record & Schedule Mode Management */
+let sessionOverride = false;
+function rec() {
+  const d = new Date(), k = "sslc:" + ds(d);
+  const isWeekend = [0, 6].includes(d.getDay());
+  const preferredWeekday = ld("sslc:prefMode", "s430");
+  const def = isWeekend ? "wknd" : preferredWeekday;
+  let r = ld(k, null);
+  if (!r) {
+    r = { mode: def, done: [], doneByMode: {} };
+  }
+  if (!r.doneByMode) {
+    r.doneByMode = {};
+    if (r.mode && Array.isArray(r.done)) r.doneByMode[r.mode] = [...r.done];
+  }
+  if (!sessionOverride) {
+    r.mode = def;
+  }
+  if (!SC[r.mode]) r.mode = def;
+  r.done = r.doneByMode[r.mode] || [];
+  return [k, r, d];
+}
+
+function build(mode, day) {
+  const [H, L] = ROT[day];
+  const custom = ld("sslc:customSC", {});
+  const list = Array.isArray(custom[mode]) && custom[mode].length ? custom[mode] : (SC[mode] || SC.s430);
+  return list.map(([t, x]) => [t, cap(x.replace("{H}", H).replace("{L}", L))]);
+}
+
+function getRawTasks(mode) {
+  const custom = ld("sslc:customSC", {});
+  return (Array.isArray(custom[mode]) && custom[mode].length ? custom[mode] : (SC[mode] || SC.s430)).map(([t, x]) => [t, x]);
+}
+
+function saveRawTasks(mode, list) {
+  const custom = ld("sslc:customSC", {});
+  custom[mode] = [...list].sort((a, b) => a[0] - b[0]);
+  sv("sslc:customSC", custom);
+}
+
+let editingTasks = false;
+
+function streak(r, total) {
+  let n = 0;
+  const d = new Date();
+  for (let i = 0; i < 400; i++) {
+    const k = "sslc:" + ds(d), v = i === 0 ? r : ld(k, null);
+    const ok = v && (v.n || total) > 0 && (v.done.length / (v.n || total)) >= 0.7;
+    if (ok) n++;
+    else if (i > 0) break;
+    d.setDate(d.getDate() - 1);
+  }
+  return n;
+}
+
+function render() {
+  const [k, r, d] = rec(), items = build(r.mode, d.getDay()), now = d.getHours() * 60 + d.getMinutes();
+  
+  $("todayDate").textContent = d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+
+  const start = new Date(d.getFullYear(), d.getMonth(), d.getDate()), exam = new Date(2027, 2, 1);
+  const left = Math.round((exam - start) / 864e5);
+  $("days").textContent = Math.max(left, 0);
+  $("dlabel").textContent = left > 0 ? "days to your first SSLC paper" : "SSLC exams are on. You’ve got this";
+
+  let cur = -1;
+  items.forEach(([t], i) => { if (t <= now) cur = i; });
+  const nw = $("now");
+  const activeLabel = (MODES.find(([m]) => m === r.mode) || ["", ""])[1];
+  if (cur < 0) {
+    nw.innerHTML = `<small>Up next · ${esc(activeLabel)}</small><h2>${esc(items[0][1])}</h2><small>Starts at ${fmt(items[0][0])}</small>`;
+  } else {
+    const end = cur + 1 < items.length ? items[cur + 1][0] : 1440, mins = end - now, len = end - items[cur][0];
+    nw.innerHTML = `<small>Now · ${esc(activeLabel)}</small><h2>${esc(items[cur][1])}</h2><small>${mins} min left, until ${fmt(end)}</small><div class="bar" style="margin-top:12px"><i style="width:${Math.min(100, (len - mins) / len * 100)}%"></i></div>`;
+  }
+
+  const n = items.length, dn = r.done.filter(idx => idx < n).length;
+  $("doneN").textContent = dn + "/" + n;
+  $("plabel").textContent = `Today’s tasks (${activeLabel})`;
+  $("ppct").textContent = Math.round(dn / n * 100) + "%";
+  $("pbar").style.width = (dn / n * 100) + "%";
+  renderNasim(dn, n);
+  
+  const sk = streak({ ...r, n }, n);
+  $("streak").textContent = sk;
+
+  const rd = esc(ld("sslc:reward", RW)), won = dn === n, h = won ? `<b>All ${n} tasks done. Reward unlocked!</b><span>${rd}</span>` : `Finish all ${n} tasks to earn: ${rd}`;
+  if ($("rw").dataset.s !== h) {
+    $("rw").dataset.s = h;
+    $("rw").className = "rw" + (won ? " won" : "");
+    $("rw").innerHTML = h;
+  }
+
+  const wr = esc(ld("sslc:week", WK)), wh = sk >= 7 ? `<b>7 days in a row. Weekly reward unlocked!</b><span>${wr}</span>` : `${7 - sk} more day${sk === 6 ? "" : "s"} in a row (≥70% tasks/day) to earn weekly reward: ${wr}`;
+  if ($("wk").dataset.s !== wh) {
+    $("wk").dataset.s = wh;
+    $("wk").className = "rw" + (sk >= 7 ? " won" : "");
+    $("wk").innerHTML = wh;
+  }
+
+  hours();
+  cal(r, n);
+  weekly();
+
+  $("dayPicker").innerHTML = MODES.map(([m, label]) => {
+    const isAct = r.mode === m;
+    const mItems = build(m, d.getDay());
+    const mDone = ((r.doneByMode && r.doneByMode[m]) || []).filter(idx => idx < mItems.length).length;
+    const subText = m === "wknd" && [0, 6].includes(d.getDay()) ? "Auto · Weekend" : `${mDone}/${mItems.length} done`;
+    return `<button class="day-btn" type="button" aria-pressed="${isAct}" data-m="${m}">${esc(label)}<span>${esc(subText)}</span></button>`;
+  }).join("");
+
+  const one = ld("sslc:one", true);
+  const nx = items.findIndex((_, i) => !r.done.includes(i));
+  const pv = nx < 0 ? items.length - 1 : nx - 1;
+  $("tg").textContent = one ? "Show all tasks" : "Show current & next task only";
+  $("taskEditBtn").textContent = editingTasks ? "Done editing" : "Edit tasks";
+  $("taskEditor").hidden = !editingTasks;
+  $("list").innerHTML = (!editingTasks && one && nx < 0 ? `<li class="note" style="margin:0">All tasks marked for ${esc(activeLabel)}. Great work!</li>` : "") +
+    items.map(([t, x], i) => {
+      if (!editingTasks && one && i !== nx && i !== pv) return "";
+      const on = r.done.includes(i);
+      const actions = editingTasks ? `<button class="task-act" type="button" data-edit="${i}" aria-label="Edit task">Edit</button><button class="task-act del" type="button" data-del-task="${i}" aria-label="Delete task">✕</button>` : "";
+      return `<li class="task-item"><button class="row${i === cur ? " cur" : ""}" role="checkbox" aria-checked="${on}" data-i="${i}"><span class="t">${fmt(t)}</span><span class="x">${esc(x)}</span><span class="ck">${on ? "✓" : ""}</span></button>${actions}</li>`;
+    }).join("");
+
+  $("chips").innerHTML = [1, 2, 3, 4, 5, 6, 0].map(w => `<div class="chip${w === d.getDay() ? " today" : ""}"><b>${DN[w]}</b>${esc(ROT[w][0])}<br>${esc(ROT[w][1])}</div>`).join("");
+}
+
+/* Task Editor Controls */
+$("taskEditBtn").onclick = () => {
+  editingTasks = !editingTasks;
+  render();
+};
+
+$("te-add").onclick = () => {
+  const timeVal = $("te-time").value || "18:00";
+  const textVal = $("te-text").value.trim();
+  if (!textVal) return;
+  const [, r] = rec();
+  const list = getRawTasks(r.mode);
+  list.push([parseHM(timeVal), textVal]);
+  saveRawTasks(r.mode, list);
+  $("te-text").value = "";
+  render();
+};
+
+$("te-text").onkeydown = e => {
+  if (e.key === "Enter") $("te-add").click();
+};
+
+$("te-reset").onclick = () => {
+  const [k, r, d] = rec();
+  const custom = ld("sslc:customSC", {});
+  delete custom[r.mode];
+  sv("sslc:customSC", custom);
+  if (r.doneByMode) r.doneByMode[r.mode] = [];
+  r.done = [];
+  r.n = build(r.mode, d.getDay()).length;
+  sv(k, r);
+  render();
+};
+
+function openTaskEditModal(index) {
+  const [k, r, d] = rec();
+  const list = getRawTasks(r.mode);
+  const item = list[index];
+  if (!item) return;
+  const hh = String(Math.floor(item[0] / 60) % 24).padStart(2, "0");
+  const mm = String(item[0] % 60).padStart(2, "0");
+  $("pm").innerHTML = `
+    <h2>Edit Task</h2>
+    <div style="display:grid;gap:10px;text-align:left;margin:12px 0 18px">
+      <label style="font-size:13px;color:var(--mut);font-weight:700">Time
+        <input id="edit-t-time" type="time" value="${hh}:${mm}" style="width:100%;margin-top:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px;font:700 15px Outfit,sans-serif">
+      </label>
+      <label style="font-size:13px;color:var(--mut);font-weight:700">Task description
+        <input id="edit-t-text" type="text" value="${esc(item[1])}" style="width:100%;margin-top:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px;font:inherit">
+      </label>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:center">
+      <button id="edit-t-save" type="button">Save</button>
+      <button id="pc" type="button" style="background:var(--line);color:var(--ink)">Cancel</button>
+    </div>
+  `;
+  $("pop").hidden = false;
+  $("edit-t-text").focus();
+  $("pc").onclick = () => { $("pop").hidden = true; };
+  $("edit-t-save").onclick = () => {
+    const nt = $("edit-t-time").value || `${hh}:${mm}`;
+    const nx = $("edit-t-text").value.trim();
+    if (!nx) return;
+    list[index] = [parseHM(nt), nx];
+    saveRawTasks(r.mode, list);
+    r.n = build(r.mode, d.getDay()).length;
+    sv(k, r);
+    $("pop").hidden = true;
+    render();
+  };
+}
+
+/* Day-Type Selector Navigation */
+$("dayPicker").onclick = e => {
+  const b = e.target.closest(".day-btn");
+  if (!b) return;
+  const m = b.dataset.m, [k, r, d] = rec();
+  if (!r.doneByMode) r.doneByMode = {};
+  if (m !== "wknd") sv("sslc:prefMode", m);
+  sessionOverride = true;
+  r.mode = m;
+  r.done = r.doneByMode[m] || [];
+  r.n = build(m, d.getDay()).length;
+  sv(k, r);
+  render();
+  $("now").scrollIntoView({ behavior: "smooth", block: "nearest" });
+};
+
+/* Task Toggling in Active Schedule */
+$("list").onclick = e => {
+  const editBtn = e.target.closest("[data-edit]");
+  if (editBtn) {
+    openTaskEditModal(+editBtn.dataset.edit);
+    return;
+  }
+  const delBtn = e.target.closest("[data-del-task]");
+  if (delBtn) {
+    const idx = +delBtn.dataset.delTask;
+    const [k, r, d] = rec();
+    const list = getRawTasks(r.mode);
+    if (list.length <= 1) return;
+    list.splice(idx, 1);
+    saveRawTasks(r.mode, list);
+    const nextDone = (r.doneByMode && r.doneByMode[r.mode] ? r.doneByMode[r.mode] : [])
+      .filter(x => x !== idx)
+      .map(x => (x > idx ? x - 1 : x));
+    if (!r.doneByMode) r.doneByMode = {};
+    r.doneByMode[r.mode] = nextDone;
+    r.done = nextDone;
+    r.n = list.length;
+    sv(k, r);
+    render();
+    return;
+  }
+  const b = e.target.closest(".row");
+  if (!b) return;
+  const i = +b.dataset.i, [k, r, d] = rec(), m = r.mode;
+  if (!r.doneByMode) r.doneByMode = {};
+  const list = r.doneByMode[m] || [];
+  const nextList = list.includes(i) ? list.filter(x => x !== i) : [...list, i];
+  r.doneByMode[m] = nextList;
+  r.done = nextList;
+  r.n = build(m, d.getDay()).length;
+  sv(k, r);
+  render();
+  if (r.done.length === r.n && r.done.includes(i)) pop(r.n);
+};
+
+/* Mistakes Notebook */
+function mistakes() {
+  const m = ld("sslc:mistakes", []);
+  $("ml").innerHTML = m.length
+    ? m.map((x, i) => `<li class="mist"><span>${esc(x.t)}<span>${x.d}</span></span><button class="del" data-d="${i}" aria-label="Delete mistake">Delete</button></li>`).join("")
+    : `<li class="note" style="margin:0">Nothing yet. Add each mistake from practice papers, then review the list weekly.</li>`;
+}
+function addM() {
+  const v = $("mi").value.trim();
+  if (!v) return;
+  const m = ld("sslc:mistakes", []);
+  m.unshift({ t: v, d: ds(new Date()) });
+  sv("sslc:mistakes", m);
+  $("mi").value = "";
+  mistakes();
+}
+$("mb").onclick = addM;
+$("mi").onkeydown = e => { if (e.key === "Enter") addM(); };
+$("ml").onclick = e => {
+  const i = e.target.dataset.d;
+  if (i === undefined) return;
+  const m = ld("sslc:mistakes", []);
+  m.splice(+i, 1);
+  sv("sslc:mistakes", m);
+  mistakes();
+};
+
+/* Weekly Wins */
+function weekly() {
+  const d = new Date();
+  const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  mon.setDate(mon.getDate() - ((d.getDay() + 6) % 7));
+  const todayStr = ds(d);
+  let wins = 0, bars = "";
+  for (let i = 0; i < 7; i++) {
+    const x = new Date(mon);
+    x.setDate(mon.getDate() + i);
+    const k = ds(x);
+    const isFuture = k > todayStr;
+    const v = k === todayStr ? rec()[1] : ld("sslc:" + k, null);
+    const total = (v && v.n) || build((v && v.mode) || "s430", x.getDay()).length;
+    const doneCount = v && Array.isArray(v.done) ? v.done.filter(idx => idx < total).length : 0;
+    const pct = isFuture || !total ? 0 : Math.min(100, Math.round(doneCount / total * 100));
+    if (!isFuture && pct >= 70) wins++;
+    bars += `<div class="hb"><div class="col"><i class="${pct >= 70 ? "" : "l"}" style="height:${pct}%"></i><span class="mk"></span></div><span>${DN[x.getDay()]}</span><em>${isFuture ? "" : pct + "%"}</em></div>`;
+  }
+  $("wbars").innerHTML = bars;
+  $("wsum").className = "rw" + (wins >= 5 ? " won" : "");
+  $("wsum").innerHTML = `<b>${wins} of 7 win days this week</b><span>${wins >= 5 ? "Awesome consistency — keep your momentum going!" : "Aim for at least 70% tasks on each day to build a win day."}</span>`;
+}
+
+/* Study Hours */
+const hk = d => "sslc:hrs:" + ds(d);
+function hours() {
+  const d = new Date(), h = ld(hk(d), 0);
+  const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  mon.setDate(mon.getDate() - ((d.getDay() + 6) % 7));
+  let tot = 0, bars = "";
+  for (let i = 0; i < 7; i++) {
+    const x = new Date(mon);
+    x.setDate(mon.getDate() + i);
+    const v = ld(hk(x), 0);
+    tot += v;
+    bars += `<div class="hb"><div class="col"><i style="height:${Math.min(100, v / 8 * 100)}%"></i></div><span>${DN[x.getDay()]}</span><em>${v}</em></div>`;
+  }
+  $("hv").textContent = h + " h today";
+  $("ht").textContent = "This week (Mon–Sun): " + tot.toFixed(1) + " h";
+  $("hbars").innerHTML = bars;
+}
+function hs(dv) {
+  const k = hk(new Date());
+  sv(k, Math.max(0, Math.min(16, +(ld(k, 0) + dv).toFixed(1))));
+  hours();
+}
+
+/* Calendar */
+function cal(r, n) {
+  const t = ds(new Date());
+  let out = "";
+  [[2026, 11], [2027, 0], [2027, 1]].filter(([y, m], i) => i === 0 || new Date(y, m, 1) <= new Date()).forEach(([y, m]) => {
+    const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate();
+    let cells = "<i></i>".repeat(first.getDay());
+    for (let day = 1; day <= days; day++) {
+      const k = ds(new Date(y, m, day)), v = k === t ? { ...r, n } : ld("sslc:" + k, null), p = v && v.n ? v.done.length / v.n : 0, c = k > t ? "f" : p >= 1 ? "d3" : p >= .7 ? "d2" : p > 0 ? "d1" : "d0";
+      cells += `<button type="button" class="c ${c}${k === t ? " td" : ""}" data-date="${k}" title="${k}">${day}</button>`;
+    }
+    out += `<h3>${first.toLocaleString("en", { month: "long", year: "numeric" })}</h3><div class="cg">${cells}</div>`;
+  });
+  $("cal").innerHTML = out;
+}
+
+function showDayData(dateKey) {
+  const parts = dateKey.split("-").map(Number);
+  const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+  const todayKey = ds(new Date());
+  const [curKey, curRec, curDate] = rec();
+  const v = dateKey === todayKey ? { ...curRec, n: curRec.n || build(curRec.mode, curDate.getDay()).length } : ld("sslc:" + dateKey, null);
+  const totalTasks = (v && v.n) || build((v && v.mode) || "s430", dt.getDay()).length;
+  const doneTasks = v && Array.isArray(v.done) ? v.done.filter(idx => idx < totalTasks).length : 0;
+  const pct = totalTasks ? Math.round(doneTasks / totalTasks * 100) : 0;
+  const modeName = (MODES.find(([m]) => m === ((v && v.mode) || ([0, 6].includes(dt.getDay()) ? "wknd" : ld("sslc:prefMode", "s430")))) || ["", "Routine"])[1];
+  const hrs = ld("sslc:hrs:" + dateKey, 0);
+  const slp = ld(slpk(dt), null);
+  const moodIdx = ld("sslc:mood:" + dateKey, -1);
+  const moodTxt = moodIdx >= 0 && MOODS[moodIdx] ? `${MOODS[moodIdx][0]} ${MOODS[moodIdx][1]}` : "Not logged";
+  const habsList = ld("sslc:habs", HAB0);
+  const habDoneIds = ld("sslc:hab:" + dateKey, []);
+  const habDoneNames = habDoneIds.map(i => habsList[i]).filter(Boolean);
+  const niceDate = dt.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+
+  $("pm").innerHTML = `
+    <h2>${esc(niceDate)}</h2>
+    <div class="day-detail">
+      <div><span>Schedule</span><b>${esc(modeName)}</b></div>
+      <div><span>Tasks done</span><b>${doneTasks}/${totalTasks} (${pct}%)</b></div>
+      <div><span>Study hours</span><b>${hrs} h</b></div>
+      <div><span>Sleep</span><b>${slp ? `${esc(slp.h)} h (${esc(slp.b)} → ${esc(slp.w)})` : "Not logged"}</b></div>
+      <div><span>Mood</span><b>${esc(moodTxt)}</b></div>
+      <div><span>Habits (${habDoneNames.length}/${habsList.length})</span><b>${habDoneNames.length ? esc(habDoneNames.join(", ")) : "None"}</b></div>
+    </div>
+    <button id="pc" type="button">Close</button>
+  `;
+  $("pop").hidden = false;
+  $("pc").focus();
+  $("pc").onclick = () => { $("pop").hidden = true; };
+}
+
+$("cal").onclick = e => {
+  const b = e.target.closest("[data-date]");
+  if (!b) return;
+  showDayData(b.dataset.date);
+};
+
+function chd() {
+  let c = ld("sslc:ch", null);
+  if (!c) {
+    c = {};
+    SUBJ.forEach(s => c[s] = []);
+  }
+  const sd = ld("sslc:seeded", ld("sslc:mseed", 0) ? ["Maths"] : []);
+  let ch = false;
+  if (!ld("sslc:phyclr", 0)) {
+    c.Physics = [];
+    sv("sslc:phyclr", 1);
+    ch = true;
+  }
+  Object.keys(SEED).forEach(s => {
+    if (!sd.includes(s)) {
+      if (!c[s] || !c[s].length) c[s] = SEED[s].map(n => ({ n, s: 0 }));
+      sd.push(s);
+      ch = true;
+    }
+  });
+  if (ch) {
+    sv("sslc:seeded", sd);
+    sv("sslc:ch", c);
+  }
+  return c;
+}
+
+function chap() {
+  const c = chd(), L = c[sub] || [], a = L.filter(x => x.s >= 1).length, b = L.filter(x => x.s === 2).length;
+  let ta = 0, tn = 0;
+  SUBJ.forEach(s => (c[s] || []).forEach(x => { tn++; if (x.s >= 1) ta++; }));
+  $("cs").innerHTML = SUBJ.map(s => `<option${s === sub ? " selected" : ""}>${s}</option>`).join("");
+  $("cp").textContent = L.length ? `${sub}: ${a} of ${L.length} studied, ${b} revised` : `${sub}: no chapters yet. Add them from your textbook contents page.`;
+  $("call").textContent = tn ? `All subjects: ${ta} of ${tn} chapters studied` : "";
+  $("cl").innerHTML = L.map((x, i) => `<li class="mist"><button class="row ch" data-c="${i}"><span class="x">${esc(x.n)}</span><span class="st s${x.s}">${["Not started", "Studied", "Revised"][x.s]}</span></button></li>`).join("");
+}
+
+function pop(n) {
+  const rd = ld("sslc:reward", RW);
+  $("pm").innerHTML = `<h2>🎉 Nasim is celebrating!</h2><p>All ${n} tasks done! Amazing work, Shadhiya!<br>Your reward: <b>${esc(rd)}</b></p><p style="margin-top:-6px;font-weight:700;color:var(--acc)">Set tomorrow’s tasks</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button id="p-edit" type="button">Set tomorrow’s tasks</button><button id="pc" type="button" style="background:var(--line);color:var(--ink)">Close</button></div>`;
+  $("pop").hidden = false;
+  $("p-edit").focus();
+  $("p-edit").onclick = () => {
+    $("pop").hidden = true;
+    editingTasks = true;
+    setPage(1);
+    render();
+    $("taskEditor").scrollIntoView({ behavior: "smooth", block: "center" });
+    $("te-text").focus();
+  };
+  $("pc").onclick = () => { $("pop").hidden = true; };
+}
+
+function renderNasim(doneCount, totalCount) {
+  const allDone = totalCount > 0 && doneCount >= totalCount;
+  const card = $("nasimCard");
+  const hat = $("nasimHat");
+  const eyes = $("nasimEyes");
+  const mouth = $("nasimMouth");
+  if (!card) return;
+  card.classList.toggle("party", allDone);
+  hat.style.display = allDone ? "" : "none";
+  if (allDone) {
+    eyes.innerHTML = `<path d="M31 29 Q33.5 26 36 29" stroke="#14213D" stroke-width="2.3" stroke-linecap="round" fill="none"/><path d="M42 29 Q44.5 26 47 29" stroke="#14213D" stroke-width="2.3" stroke-linecap="round" fill="none"/>`;
+    mouth.setAttribute("d", "M34 34.5 Q39 41 44 34.5 Z");
+    mouth.setAttribute("fill", "#FF5D8F");
+    $("nasimTitle").textContent = "Nasim is celebrating with you!";
+    $("nasimMsg").textContent = `Woohoo! All ${totalCount} tasks are done — Nasim is cheering loudly!`;
+    $("nasimStatus").textContent = "🎉 Celebrating!";
+  } else {
+    eyes.innerHTML = `<circle cx="33.5" cy="29" r="2.3" fill="#14213D"/><circle cx="44.5" cy="29" r="2.3" fill="#14213D"/>`;
+    mouth.setAttribute("d", "M35 35 Q39 39 43 35");
+    mouth.setAttribute("fill", "none");
+    const rem = Math.max(0, totalCount - doneCount);
+    $("nasimTitle").textContent = "Nasim is rooting for you";
+    $("nasimMsg").textContent = rem === 0 ? "Tick off tasks to start Nasim’s celebration." : `${rem} task${rem === 1 ? "" : "s"} left until Nasim celebrates!`;
+    $("nasimStatus").textContent = `${doneCount}/${totalCount} tasks done`;
+  }
+}
+
+/* Daily Habits */
+const HAB0 = ["Revise formulas", "Drink 6 glasses of water", "No phone during study"];
+const habk = d => "sslc:hab:" + ds(d);
+function habits() {
+  const H = ld("sslc:habs", HAB0), t = new Date(), td = ld(habk(t), []);
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const x = new Date(t);
+    x.setDate(t.getDate() - i);
+    days.push([habk(x), DN[x.getDay()]]);
+  }
+  const html = H.map((h, idx) => {
+    const on = td.includes(idx);
+    const dots = days.map(([dk, lbl]) => {
+      const doneOnDay = ld(dk, []).includes(idx);
+      return `<span class="${doneOnDay ? "y" : ""}">${lbl}</span>`;
+    }).join("");
+    return `<li class="mist hab"><button class="row ch" data-h="${idx}"><span class="x">${esc(h)}</span><span class="st ${on ? "s2" : ""}">${on ? "Done ✓" : "Tap to mark"}</span></button><div class="dots">${dots}</div></li>`;
+  }).join("");
+  $("hab-l").innerHTML = html;
+  if ($("hab-l-page")) $("hab-l-page").innerHTML = html;
+  if ($("hab-sum")) {
+    const doneToday = td.filter(idx => idx < H.length).length;
+    $("hab-sum").className = "rw" + (H.length > 0 && doneToday === H.length ? " won" : "");
+    $("hab-sum").innerHTML = `<b>${doneToday} of ${H.length} habits completed today</b><span>${H.length > 0 && doneToday === H.length ? "Every habit checked off for today — awesome consistency!" : "Keep building small daily habits for steady SSLC prep."}</span>`;
+  }
+}
+function toggleHabit(idx) {
+  const k = habk(new Date()), list = ld(k, []);
+  const next = list.includes(idx) ? list.filter(x => x !== idx) : [...list, idx];
+  sv(k, next);
+  habits();
+}
+$("hab-l").onclick = e => {
+  const b = e.target.closest("[data-h]");
+  if (!b) return;
+  toggleHabit(+b.dataset.h);
+};
+$("hab-l-page").onclick = e => {
+  const b = e.target.closest("[data-h]");
+  if (!b) return;
+  toggleHabit(+b.dataset.h);
+};
+
+function addH(inputEl) {
+  const v = inputEl.value.trim(), H = ld("sslc:habs", HAB0);
+  if (!v || H.includes(v)) return;
+  H.push(v);
+  sv("sslc:habs", H);
+  inputEl.value = "";
+  habits();
+}
+$("hab-b").onclick = () => addH($("hab-i"));
+$("hab-i").onkeydown = e => { if (e.key === "Enter") addH($("hab-i")); };
+$("hab-b-page").onclick = () => addH($("hab-i-page"));
+$("hab-i-page").onkeydown = e => { if (e.key === "Enter") addH($("hab-i-page")); };
+$("slp-b").onchange = $("slp-b").oninput = e => {
+  if (e.target.value) $("slp-w").value = add8h(e.target.value);
+};
+function sleep() {
+  const t = new Date(), cur = ld(slpk(t), null);
+  if (cur) {
+    $("slp-b").value = cur.b;
+    $("slp-w").value = cur.w;
+    $("slp-res").innerHTML = `<span>Today’s sleep: <b>${cur.h} h</b> (${cur.b} → ${cur.w})</span><button class="del" id="slp-del" type="button" style="padding:4px 8px">Clear</button>`;
+  } else {
+    $("slp-res").innerHTML = `<span style="color:var(--mut)">Not logged yet today. Aim for 7–8 hours.</span>`;
+  }
+  const mon = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  mon.setDate(mon.getDate() - ((t.getDay() + 6) % 7));
+  let bars = "", tot = 0, cnt = 0;
+  for (let i = 0; i < 7; i++) {
+    const x = new Date(mon);
+    x.setDate(mon.getDate() + i);
+    const v = ld(slpk(x), null), h = v ? v.h : 0;
+    if (h > 0) { tot += h; cnt++; }
+    bars += `<div class="hb"><div class="col"><i style="height:${Math.min(100, h / 10 * 100)}%"></i></div><span>${DN[x.getDay()]}</span><em>${h ? h + "h" : ""}</em></div>`;
+  }
+  $("slp-bars").innerHTML = bars;
+  $("slp-n").textContent = cnt
+    ? `This week (Mon–Sun): avg ${(tot / cnt).toFixed(1)} h across ${cnt} day${cnt === 1 ? "" : "s"}.${(tot / cnt) < 7 ? " Try to get closer to 7–8 hours so your memory stays sharp." : " Great sleep routine!"}`
+    : "Log your bedtime and wake-up time to track your weekly sleep (Mon–Sun).";
+}
+$("slp-s").onclick = () => {
+  const b = $("slp-b").value, w = $("slp-w").value;
+  if (!b || !w) return;
+  sv(slpk(new Date()), { b, w, h: calcSleep(b, w) });
+  sleep();
+};
+$("slp-res").onclick = e => {
+  if (e.target.id === "slp-del") {
+    sv(slpk(new Date()), null);
+    sleep();
+  }
+};
+
+const QS = [
+  "Shadhiya, small steps every day add up to big marks.",
+  "You’ve got this, Shadhiya — start with 10 minutes. The hard part is starting.",
+  "Mistakes are free lessons, Shadhiya. Write them down and fix them.",
+  "Sleep well, Shadhiya. A rested mind remembers more.",
+  "Revise what you studied, Shadhiya. Repeating it makes it stick.",
+  "You don’t have to be perfect, Shadhiya. Just be better than yesterday.",
+  "One chapter today is one less worry in March, Shadhiya.",
+  "Focus for 45 minutes, Shadhiya, then rest. Your brain needs breaks.",
+  "Believe in yourself, Shadhiya — every page you finish brings you closer to your goal.",
+  "Take a deep breath, Shadhiya. Steady progress always wins."
+];
+
+const TIPS = {
+  "Maths": "Maths tip: practise sums with a pen. Don’t only read the solutions.",
+  "Physics": "Physics tip: learn each formula with its unit and draw the diagram.",
+  "Chemistry": "Chemistry tip: write equations and balance them again and again.",
+  "Biology": "Biology tip: draw and label the diagrams. They carry marks.",
+  "Social Science": "Social Science tip: remember years and names with a short timeline.",
+  "Weekly revision": "Revision tip: look at your mistakes notebook first.",
+  "a model paper": "Model paper tip: time yourself, then check every answer.",
+  "a language (Malayalam or Hindi)": "Language tip: read aloud and write a few lines of your own.",
+  "English": "English tip: read the poem or story twice, then write its summary.",
+  "Biology and Maths": "Tip: do Maths first, while you are fresh, then Biology."
+};
+
+function quote() {
+  const d = new Date(), n = Math.floor(d / 864e5), sub = ROT[d.getDay()][0];
+  $("qt").innerHTML = `${esc(QS[n % QS.length])}<small>${esc(TIPS[sub] || TIPS[ROT[d.getDay()][1]] || "")}</small>`;
+}
+
+function welcomeQuote() {
+  const d = new Date(), sub = ROT[d.getDay()][0];
+  const q = QS[Math.floor(Math.random() * QS.length)];
+  const tip = TIPS[sub] || TIPS[ROT[d.getDay()][1]] || "";
+  $("pm").innerHTML = `<h2>✨ For You, Shadhiya</h2><p style="font-size:18px;font-weight:700;margin-bottom:8px">“${esc(q)}”</p><p style="font-size:14px;color:var(--mut)">${esc(tip)}</p><button id="pc">Let’s Go!</button>`;
+  $("pop").hidden = false;
+  $("pc").focus();
+  $("pc").onclick = () => { $("pop").hidden = true; };
+}
+
+/* Moods */
+const MOODS = [["😞", "Hard"], ["😕", "Low"], ["😐", "Okay"], ["🙂", "Good"], ["😄", "Great"]];
+const mk = d => "sslc:mood:" + ds(d);
+
+function mood() {
+  const t = new Date(), cur = ld(mk(t), -1);
+  const mon = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  mon.setDate(mon.getDate() - ((t.getDay() + 6) % 7));
+  $("moodb").innerHTML = MOODS.map(([e, l], i) => `<button data-m="${i}" aria-pressed="${cur === i}" aria-label="${l}" title="${l}">${e}</button>`).join("");
+  let bars = "", hard = 0, seen = 0;
+  for (let i = 0; i < 7; i++) {
+    const x = new Date(mon);
+    x.setDate(mon.getDate() + i);
+    const v = ld(mk(x), -1);
+    if (v >= 0) {
+      seen++;
+      if (v <= 1) hard++;
+    }
+    bars += `<div class="hb"><div class="col"><i style="height:${v < 0 ? 0 : (v + 1) * 20}%"></i></div><span>${DN[x.getDay()]}</span><em>${v < 0 ? "" : MOODS[v][0]}</em></div>`;
+  }
+  $("moodh").innerHTML = bars;
+  $("moodn").textContent = seen
+    ? (hard >= 3 ? "You had " + hard + " hard days this week. Rest, talk to someone, and do just one small task." : "This week (Mon–Sun): " + seen + " day" + (seen === 1 ? "" : "s") + " logged, " + hard + " hard.")
+    : "Tap a face once a day. The graph shows Monday to Sunday.";
+}
+
+$("moodb").onclick = e => {
+  const b = e.target.closest("[data-m]");
+  if (!b) return;
+  const k = mk(new Date()), i = +b.dataset.m;
+  sv(k, ld(k, -1) === i ? -1 : i);
+  mood();
+};
+
+/* Badges */
+function badges() {
+  const [, r, d] = rec(), n = build(r.mode, d.getDay()).length, sk = streak({ ...r, n }, n), c = chd();
+  let rev = 0, mh = 0, full = 0, hd = 0;
+  SUBJ.forEach(s => (c[s] || []).forEach(x => { if (x.s === 2) rev++; }));
+  const x = new Date(d);
+  for (let i = 0; i < 120; i++) {
+    const k = ds(x), h = ld(hk(x), 0);
+    if (h > mh) mh = h;
+    const v = i === 0 ? { ...r, n } : ld("sslc:" + k, null);
+    if (v && v.n && v.done.length >= v.n) full++;
+    if (ld(mk(x), -1) >= 0) hd++;
+    x.setDate(x.getDate() - 1);
+  }
+  const B = [
+    ["🔥", "3-day streak", "3 days in a row", sk >= 3],
+    ["🏆", "7-day streak", "7 days in a row", sk >= 7],
+    ["⭐", "Perfect day", "Finish all tasks in a day", full >= 1],
+    ["💯", "5 perfect days", "Finish all tasks on 5 days", full >= 5],
+    ["📘", "5 chapters revised", "Mark 5 chapters Revised", rev >= 5],
+    ["📚", "10 chapters revised", "Mark 10 chapters Revised", rev >= 10],
+    ["⏰", "5 hours in a day", "Log 5 study hours in a day", mh >= 5],
+    ["📝", "Mood tracker", "Log your mood on 7 days", hd >= 7]
+  ];
+  $("bgc").textContent = B.filter(b => b[3]).length + " of " + B.length + " badges earned";
+  $("bgl").innerHTML = B.map(([e, t, s, on]) => `<div class="bd${on ? " on" : ""}"><b>${e} ${t}</b><span>${on ? "Earned" : s}</span></div>`).join("");
+}
+
+/* Chapters & Rewards Controls */
+$("cs").onchange = e => { sub = e.target.value; chap(); };
+$("cl").onclick = e => {
+  const b = e.target.closest("[data-c]");
+  if (!b) return;
+  const idx = +b.dataset.c, c = chd();
+  if (!c[sub] || !c[sub][idx]) return;
+  c[sub][idx].s = (c[sub][idx].s + 1) % 3;
+  sv("sslc:ch", c);
+  chap();
+  badges();
+};
+function addChap() {
+  const v = $("ci").value.trim();
+  if (!v) return;
+  const c = chd();
+  if (!c[sub]) c[sub] = [];
+  c[sub].push({ n: v, s: 0 });
+  sv("sslc:ch", c);
+  $("ci").value = "";
+  chap();
+}
+$("cb").onclick = addChap;
+$("ci").onkeydown = e => { if (e.key === "Enter") addChap(); };
+$("hp").onclick = () => hs(0.5);
+$("hm").onclick = () => hs(-0.5);
+$("tg").onclick = () => {
+  sv("sslc:one", !ld("sslc:one", true));
+  render();
+};
+$("ri").value = ld("sslc:reward", RW);
+$("wi").value = ld("sslc:week", WK);
+$("rb").onclick = () => {
+  sv("sslc:reward", $("ri").value.trim() || RW);
+  render();
+};
+$("wb").onclick = () => {
+  sv("sslc:week", $("wi").value.trim() || WK);
+  render();
+};
+
+/* Notes & Document Photos */
+let pendingPhoto = null;
+function initNotesUI() {
+  const opts = ["General", ...SUBJ];
+  $("nt-sub").innerHTML = opts.map(s => `<option>${esc(s)}</option>`).join("");
+  $("nt-filter").innerHTML = `<option value="ALL">All subjects</option>` + opts.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+}
+function clearPendingPhoto() {
+  pendingPhoto = null;
+  $("nt-file").value = "";
+  $("nt-prev").hidden = true;
+  $("nt-prev-img").removeAttribute("src");
+  $("nt-prev-name").textContent = "";
+  $("nt-photo-status").textContent = "";
+}
+$("nt-photo-btn").onclick = () => $("nt-file").click();
+$("nt-prev-clr").onclick = clearPendingPhoto;
+$("nt-file").onchange = e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  if (file.size > 4 * 1024 * 1024) {
+    $("nt-photo-status").textContent = "Please pick an image under 4 MB.";
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    pendingPhoto = { dataUrl: reader.result, name: file.name };
+    $("nt-prev-img").src = reader.result;
+    $("nt-prev-name").textContent = file.name;
+    $("nt-prev").hidden = false;
+    $("nt-photo-status").textContent = "Photo attached";
+  };
+  reader.readAsDataURL(file);
+};
+function renderNotes() {
+  const list = ld("sslc:notes", []);
+  const filterSub = $("nt-filter").value || "ALL";
+  const q = ($("nt-search").value || "").trim().toLowerCase();
+  const filtered = list.filter(item => {
+    const matchSub = filterSub === "ALL" || item.sub === filterSub;
+    const matchQ = !q || (item.title || "").toLowerCase().includes(q) || (item.body || "").toLowerCase().includes(q) || (item.sub || "").toLowerCase().includes(q);
+    return matchSub && matchQ;
+  });
+  $("nt-list").innerHTML = filtered.length
+    ? filtered.map(item => `
+      <li class="note-item">
+        <div class="note-head">
+          <b>${esc(item.title || "Untitled Note")}</b>
+          <span class="st s1">${esc(item.sub || "General")}</span>
+        </div>
+        ${item.body ? `<p class="note-body">${esc(item.body)}</p>` : ""}
+        ${item.photo ? `<img class="note-img" src="${item.photo}" alt="${esc(item.title || "Document photo")}" data-zoom="${item.id}">` : ""}
+        <div class="note-foot">
+          <span>${esc(item.date || "")}</span>
+          <button class="del" type="button" data-del-note="${item.id}" style="padding:4px 8px">Delete</button>
+        </div>
+      </li>`).join("")
+    : `<li class="note" style="margin:0">No notes yet. Add a note or tap <b>+ Add Document Photo</b> above.</li>`;
+}
+$("nt-save").onclick = () => {
+  const subVal = $("nt-sub").value || "General";
+  const titleVal = $("nt-title").value.trim();
+  const bodyVal = $("nt-body").value.trim();
+  const photoVal = pendingPhoto ? pendingPhoto.dataUrl : "";
+  if (!titleVal && !bodyVal && !photoVal) return;
+  const list = ld("sslc:notes", []);
+  list.unshift({
+    id: String(Date.now()) + "-" + Math.random().toString(36).slice(2, 6),
+    sub: subVal,
+    title: titleVal || (photoVal ? "Document Photo" : "Quick Note"),
+    body: bodyVal,
+    photo: photoVal,
+    date: ds(new Date())
+  });
+  sv("sslc:notes", list);
+  $("nt-title").value = "";
+  $("nt-body").value = "";
+  clearPendingPhoto();
+  renderNotes();
+};
+$("nt-filter").onchange = renderNotes;
+$("nt-search").oninput = renderNotes;
+$("nt-list").onclick = e => {
+  const delId = e.target.dataset.delNote;
+  if (delId) {
+    const next = ld("sslc:notes", []).filter(x => x.id !== delId);
+    sv("sslc:notes", next);
+    renderNotes();
+    return;
+  }
+  const zoomId = e.target.dataset.zoom;
+  if (zoomId) {
+    const found = ld("sslc:notes", []).find(x => x.id === zoomId);
+    if (found && found.photo) {
+      $("pm").innerHTML = `<h2>${esc(found.title || "Document Photo")}</h2><img src="${found.photo}" alt="${esc(found.title || "Document photo")}" style="max-width:100%;max-height:55vh;border-radius:12px;margin:8px 0 14px;object-fit:contain"><br><button id="pc">Close</button>`;
+      $("pop").hidden = false;
+      $("pc").focus();
+      $("pc").onclick = () => { $("pop").hidden = true; };
+    }
+  }
+};
+
+/* Gentle Periodic Check-in */
+function nudge() {
+  const [, r, d] = rec();
+  const items = build(r.mode, d.getDay());
+  const now = d.getHours() * 60 + d.getMinutes();
+  const due = items.find(([t], i) => t <= now && !r.done.includes(i));
+  if (due && $("pop").hidden) {
+    $("nasimStatus").textContent = `Due: ${fmt(due[0])}`;
+  }
+}
+
+/* Visitor Tracking (when hosted with claude.use) */
+async function track() {
+  try {
+    if (!window.claude || !claude.use) return;
+    const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
+    if (!db || !user) return;
+    if (await user.isOwner()) { showVis(db, user); return; }
+    const id = await user.id();
+    if (!id) return;
+    let last = 0;
+    try { last = +localStorage.getItem("sslc:lastlog") || 0; } catch (e) {}
+    const now = Date.now();
+    if (now - last < 18e5) return;
+    const ref = db.doc("visits/" + id), s = await ref.get(), o = s.exists ? s.data() : {};
+    await ref.set({ count: (o.count || 0) + 1, first: o.first || now, last: now, recent: [now, ...(o.recent || [])].slice(0, 10) });
+    try { localStorage.setItem("sslc:lastlog", String(now)); } catch (e) {}
+  } catch (e) {}
+}
+
+async function showVis(db, user) {
+  $("vs").hidden = false;
+  try {
+    const q = await db.collection("visits").get(), ds = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.last - a.last);
+    $("vis").textContent = "";
+    if (!ds.length) {
+      const p = document.createElement("p");
+      p.className = "note";
+      p.style.margin = "8px 0 0";
+      p.textContent = "No visitors logged yet.";
+      $("vis").append(p);
+      return;
+    }
+    const ps = await user.profiles(ds.map(d => d.id));
+    ds.forEach(d => {
+      const r = document.createElement("div"), l = document.createElement("div"), n = document.createElement("b"), s = document.createElement("small"), c = document.createElement("div");
+      r.className = "vr";
+      n.textContent = (ps[d.id] && ps[d.id].name) || "Someone";
+      s.textContent = "Last: " + new Date(d.last).toLocaleString() + " | First: " + new Date(d.first).toLocaleString();
+      l.append(n, s);
+      c.textContent = d.count + " visit" + (d.count === 1 ? "" : "s");
+      r.append(l, c);
+      $("vis").append(r);
+    });
+  } catch (e) {
+    $("vis").textContent = "Could not load visitors.";
+  }
+}
+
+const oldR = render;
+render = function () {
+  oldR();
+  badges();
+};
+
+initNotesUI();
+render();
+chap();
+mistakes();
+habits();
+sleep();
+quote();
+mood();
+renderNotes();
+welcomeQuote();
+setInterval(() => {
+  render();
+  habits();
+  quote();
+  nudge();
+}, 30000);
+track();
+</script>
+</body>
+</html>
